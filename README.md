@@ -191,6 +191,17 @@ When reporting a problem, include:
 
 Avoid sharing entire diagnostic archives publicly without checking them for sensitive information.
 
+## Continuous checks
+
+GitHub Actions checks the Bash shebang and syntax of `bin/flstudio-2026`,
+`analyze-prefix`, and `fixes/antares-plugins.sh`. CI parses the scripts
+without running them, installing Wine, starting FL Studio, or modifying
+a Wine prefix. This is not a GUI, audio, or plugin compatibility test.
+
+There is currently no built release artifact or package to attest. If the
+project starts publishing release artifacts, sign provenance for their
+exact digests and verify it before distribution.
+
 ## Disclaimer
 
 FL Studio is developed by Image-Line. Wine and the referenced open-source projects are maintained by their respective authors. Animus Found is an independent project and is not affiliated with or endorsed by Image-Line.
