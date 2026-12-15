@@ -1,0 +1,40 @@
+name: Shell checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shell-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  syntax:
+    name: Shell syntax and entry points
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out files without retaining credentials
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Parse tracked Bash entry points without running them
+        shell: bash
+        run: |
+          for file in analyze-prefix bin/flstudio-2026 fixes/antares-plugins.sh; do
+            if [[ ! -f "$file" || -L "$file" ]]; then
+              printf 'Missing or invalid script: %s\n' "$file" >&2
+              exit 1
+            fi
+            IFS= read -r first_line < "$file"
+            if [[ "$first_line" != '#!/usr/bin/env bash' ]]; then
+              printf 'Missing Bash shebang on first line: %s\n' "$file" >&2
+              exit 1
+            fi
+            bash --noprofile --norc -n -- "$file"
+          done
