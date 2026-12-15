@@ -40,7 +40,7 @@ Open source should not just be something we use in our spare time. We want to ma
 
 - Dedicated launcher for FL Studio under Wine.
 - Configurable DXVK and WineD3D graphics paths.
-- Conservative WebView2/Chromium compatibility options.
+- WebView2 uses its native defaults unless GPU diagnostics are explicitly requested.
 - Optional Wine diagnostic logging.
 - Session-specific logs and compressed diagnostic archives.
 - Configurable plugin compatibility workarounds.
@@ -56,6 +56,7 @@ Open source should not just be something we use in our spare time. We want to ma
 | Compatibility layer | Wine Staging 11.16 |
 | Architecture | 64-bit |
 | Graphics | DXVK by default; WineD3D available for testing |
+| WebView2 | `FL_WEBVIEW_NATIVE=1` by default, adds no browser flags. `FL_WEBVIEW_NATIVE=0` adds only `--disable-gpu` for diagnosis without changing DXVK. Inherited browser flags are preserved. |
 | Desktop sessions | KDE Plasma, GNOME, and other Linux desktops |
 | Display protocols | Wayland, X11, and XWayland |
 | Audio | Depends on the host audio stack and its configuration |

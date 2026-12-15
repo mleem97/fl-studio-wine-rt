@@ -6,7 +6,7 @@
 #
 # Zweck:
 #   Startet FL Studio 2026 mit dem konfigurierten Wine-Prefix,
-#   optionalem DXVK-Rendering, konservativen WebView2-Argumenten,
+#   optionalem DXVK-Rendering, optionaler WebView2-GPU-Diagnose,
 #   PipeWire-JACK-Anbindung und optionalen Systempriorisierungen.
 #
 # Plattform:
@@ -30,11 +30,10 @@
 #   Hinweis: Die Wirkung hängt von den installierten DLLs ab.
 #
 # FL_WEBVIEW_NATIVE
-#   Standard: 0
-#   0 = Die unten definierten konservativen Chromium-Argumente
-#       zusätzlich an WebView2 übergeben.
-#   1 = Diese zusätzlichen Argumente nicht durch dieses Skript
-#       setzen. Das garantiert keine Hardwarebeschleunigung.
+#   Standard: 1
+#   1 = Keine zusätzlichen Browserargumente setzen.
+#   0 = Nur die WebView2-GPU-Diagnose aktivieren (--disable-gpu).
+#   Der Schalter verändert weder DXVK noch geerbte Browserargumente.
 #
 # FL_RT
 #   Standard: 0
@@ -51,8 +50,7 @@
 #
 # WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
 #   Von WebView2 ausgewertete zusätzliche Chromium-Argumente.
-#   Das Skript ergänzt diese um seine konservativen Standardflags,
-#   sofern FL_WEBVIEW_NATIVE nicht auf 1 steht.
+#   Ohne ausdrücklich aktivierte GPU-Diagnose bleiben sie unverändert.
 #
 # WINEDEBUG
 #   Standard: -all
@@ -75,7 +73,7 @@
 #   WINEPREFIX und WINELOADER werden hier festgelegt.
 #
 # Interne Launcher-Variablen:
-#   WINE, LOG, RENDERER_INFO, FL, PREV_POWER_PROFILE,
+#   WINE, LOG, RENDERER_INFO, FL_WEBVIEW_MODE, FL, PREV_POWER_PROFILE,
 #   WINE_PID, OOM_HELPER_PID und STATUS.
 #
 # ============================================================
@@ -138,26 +136,16 @@ fi
 # 3. WEBVIEW2 / FL CLOUD / FL SOUNDS
 # ------------------------------------------------------------
 
-# WebView2 verwendet Chromium zur Darstellung eingebetteter
-# Webinhalte. Das betrifft nicht automatisch jedes Plugin.
-#
-# Standardmäßig wird ein konservativer Software-Rendering-Pfad
-# erzwungen, um bestimmte schwarze/weiße WebView-Flächen zu umgehen.
-#
-# Diese Flags können die GPU-Beschleunigung einschränken und dadurch
-# bei animierten Oberflächen oder Hover-Effekten langsamer wirken.
-#
-# FL_WEBVIEW_NATIVE=1 überspringt nur die nachfolgende Zuweisung.
-# Es garantiert nicht, dass WebView2 Hardwarebeschleunigung nutzt.
-#
-# Bereits vorhandene zusätzliche Browserargumente werden angefügt.
-# Wenn sie dieselben Optionen mehrfach enthalten, kann das Ergebnis
-# von Chromium bzw. WebView2 abhängen.
+# Standard: keine WebView2-Browserflags hinzufügen. Die vorhandene
+# Browserumgebung bleibt unverändert. Ein explizites FL_WEBVIEW_NATIVE=0
+# ergänzt nur einen GPU-Diagnoseflag, ohne Sandbox-Optionen zu setzen.
+# Das garantiert weder Hardwarebeschleunigung noch Sandbox-Status unter Wine.
 
-if [[ "${FL_WEBVIEW_NATIVE:-0}" != "1" ]]; then
-    export WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--disable-gpu --disable-gpu-compositing --disable-d3d11 --disable-gpu-sandbox --no-sandbox --disable-dwm-composition --use-angle=swiftshader --enable-unsafe-swiftshader ${WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:-}"
+FL_WEBVIEW_MODE=1
+if [[ "${FL_WEBVIEW_NATIVE:-1}" == "0" ]]; then
+    FL_WEBVIEW_MODE=0
+    export WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--disable-gpu${WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:+ ${WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS}}"
 fi
-
 
 # ------------------------------------------------------------
 # 4. WINE-LOGGING
@@ -308,7 +296,7 @@ fi
     echo "FL: $FL"
     echo "Renderer: ${RENDERER_INFO:-unbekannt}"
     echo "FL_DXVK: ${FL_DXVK:-1}"
-    echo "FL_WEBVIEW_NATIVE: ${FL_WEBVIEW_NATIVE:-0}"
+    echo "FL_WEBVIEW_NATIVE: $FL_WEBVIEW_MODE"
     echo "FL_RT: ${FL_RT:-0}"
     echo "PIPEWIRE_LATENCY: ${PIPEWIRE_LATENCY}"
     echo "WINEDEBUG: ${WINEDEBUG}"
